@@ -106,7 +106,7 @@ const summaryOf = (json: unknown): unknown => {
 };
 
 /**
- * The framing of a streamed invoke (`createFunctionInvoke` with `stream: true`):
+ * The framing of a streamed invoke (`invokeFunction` with `stream: true`):
  * each event is one `{ event, data }`, with `data` a JSON string for
  * `text_delta`, `reasoning_delta` and `error`, the raw text of a fragment
  * for `json_delta`, and an object for `console` and `progress`. `start` and
@@ -141,7 +141,7 @@ export const sse: StreamFraming = {
 };
 
 /**
- * The framing of a streamed eval (`evalLaunch` with `stream: true`, chosen
+ * The framing of a streamed eval (`createEval` with `stream: true`, chosen
  * by the `dev.braintrust#framing` trait in patches/evals/eval-stream): the
  * events of {@link sse}, plus `progress_bar_*` and the closing `summary`,
  * which is what a plain call with `stream: true` returns.

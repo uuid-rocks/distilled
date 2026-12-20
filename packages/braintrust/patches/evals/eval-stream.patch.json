@@ -1,9 +1,9 @@
 {
-  "description": "Stream `evalLaunch`. `POST /v1/eval` with `stream: true` answers 200 with Server-Sent Events (no `content-type` header), and the converter reads only JSON bodies, so the operation generated with only its JSON summary. It is marked as streaming when its input asks, with `EvalLaunchStreamEvent` as its frame, the same way and with the same events (`T.sse`, src/traits.ts) as `createFunctionInvoke` (functions/invoke-function-stream.patch.json): the plain call keeps its camelCase summary (launch-summary.patch.json), and `evalLaunch.stream(input)` sends `stream: true` and emits each event as `{ event, data }`. Observed live 2026-12-19 against api.braintrust.dev with a throwaway project, a two-row dataset (`a`→`a`, `b`→`c`), an inline node task `return input` and an inline code scorer (no model): the stream was `event: start` (data: the summary with empty `scores` and `metrics`), `event: progress_bar_start` `{\"name\":\"worker-thread [experimentName=…]\",\"total\":0}`, `event: progress_bar_total` (`total` 1, then 2), two `event: progress` `{\"format\":\"llm\",\"output_type\":\"completion\",\"event\":\"json_delta\",\"data\":\"\\\"b\\\"\",\"id\",\"origin\":{…},\"name\",\"object_type\":\"task\"}`, `event: summary` (the camelCase summary, scorer at 0.5, 14 metrics), then `event: done` with empty data. The shared framing skips `start` and `done` (an invoke's `start` is empty; this one repeats the summary's names and urls, which `summary` carries again at the end) and fails the stream on `error`. Because the stream has no `content-type`, the operation uses its own framing, `T.evalSse` (`dev.braintrust#framing`), whose `collect` reads a body with no `content-type` that opens with a whole `event:` event as the event stream (re-checked live 2026-12-20: 200, no `content-type`, body `event: start\\ndata: {\\\"projectNa…`); other operations keep reading only a `text/event-stream` body as events. A plain call with `stream: true` returns the `summary` event's data decoded as the declared output: observed live 2026-12-19 under `ResponseValidation.strict`, `evalLaunch({ ..., stream: true })` returned the camelCase summary (scorer at 0.5, 14 metrics) while `createFunctionInvoke({ ..., stream: true })`, whose stream has no `summary`, still returned `{ items }`.",
+  "description": "Stream `createEval`. `POST /v1/eval` with `stream: true` answers 200 with Server-Sent Events (no `content-type` header), and the converter reads only JSON bodies, so the operation generated with only its JSON summary. It is marked as streaming when its input asks, with `CreateEvalStreamEvent` as its frame, the same way and with the same events (`T.sse`, src/traits.ts) as `invokeFunction` (functions/invoke-function-stream.patch.json): the plain call keeps its camelCase summary (launch-summary.patch.json), and `createEval.stream(input)` sends `stream: true` and emits each event as `{ event, data }`. Observed live 2026-12-19 against api.braintrust.dev with a throwaway project, a two-row dataset (`a`→`a`, `b`→`c`), an inline node task `return input` and an inline code scorer (no model): the stream was `event: start` (data: the summary with empty `scores` and `metrics`), `event: progress_bar_start` `{\"name\":\"worker-thread [experimentName=…]\",\"total\":0}`, `event: progress_bar_total` (`total` 1, then 2), two `event: progress` `{\"format\":\"llm\",\"output_type\":\"completion\",\"event\":\"json_delta\",\"data\":\"\\\"b\\\"\",\"id\",\"origin\":{…},\"name\",\"object_type\":\"task\"}`, `event: summary` (the camelCase summary, scorer at 0.5, 14 metrics), then `event: done` with empty data. The shared framing skips `start` and `done` (an invoke's `start` is empty; this one repeats the summary's names and urls, which `summary` carries again at the end) and fails the stream on `error`. Because the stream has no `content-type`, the operation uses its own framing, `T.evalSse` (`dev.braintrust#framing`), whose `collect` reads a body with no `content-type` that opens with a whole `event:` event as the event stream (re-checked live 2026-12-20: 200, no `content-type`, body `event: start\\ndata: {\\\"projectNa…`); other operations keep reading only a `text/event-stream` body as events. A plain call with `stream: true` returns the `summary` event's data decoded as the declared output: observed live 2026-12-19 under `ResponseValidation.strict`, `createEval({ ..., stream: true })` returned the camelCase summary (scorer at 0.5, 14 metrics) while `invokeFunction({ ..., stream: true })`, whose stream has no `summary`, still returned `{ items }`.",
   "patches": [
     {
       "op": "add",
-      "path": "/shapes/dev.braintrust.evals#EvalLaunchStreamEventName",
+      "path": "/shapes/dev.braintrust.evals#CreateEvalStreamEventName",
       "value": {
         "type": "enum",
         "members": {
@@ -39,12 +39,12 @@
     },
     {
       "op": "add",
-      "path": "/shapes/dev.braintrust.evals#EvalLaunchStreamEvent",
+      "path": "/shapes/dev.braintrust.evals#CreateEvalStreamEvent",
       "value": {
         "type": "structure",
         "members": {
           "event": {
-            "target": "dev.braintrust.evals#EvalLaunchStreamEventName",
+            "target": "dev.braintrust.evals#CreateEvalStreamEventName",
             "traits": {
               "smithy.api#required": {},
               "smithy.api#documentation": "The event's name"
@@ -70,7 +70,7 @@
         "input": {
           "stream": true
         },
-        "items": "dev.braintrust.evals#EvalLaunchStreamEvent"
+        "items": "dev.braintrust.evals#CreateEvalStreamEvent"
       }
     },
     {
@@ -81,7 +81,7 @@
     {
       "op": "replace",
       "path": "/shapes/dev.braintrust.evals#EvalLaunchRequest/members/stream/traits/smithy.api#documentation",
-      "value": "Stream the eval as Server-Sent Events instead of one JSON summary. `evalLaunch.stream(input)` sends it for you and emits each `EvalLaunchStreamEvent` as it arrives, ending with `summary`; a plain call with it set reads the whole stream and returns the `summary` event's data, the same summary as without it."
+      "value": "Stream the eval as Server-Sent Events instead of one JSON summary. `createEval.stream(input)` sends it for you and emits each `CreateEvalStreamEvent` as it arrives, ending with `summary`; a plain call with it set reads the whole stream and returns the `summary` event's data, the same summary as without it."
     }
   ]
 }
