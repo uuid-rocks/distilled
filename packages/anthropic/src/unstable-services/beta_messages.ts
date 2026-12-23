@@ -75,23 +75,15 @@ export type AnthropicBeta =
   | "message-threads-2026-08-12"
   | "analytics-usage-cost-2026-08-24"
   | "experimental-claude-tag-2026-10-21"
-  | "message-batches-2024-09-24"
-  | "prompt-caching-2024-07-31"
-  | "pdfs-2024-09-25"
-  | "token-counting-2024-11-01"
-  | "token-efficient-tools-2025-02-19"
-  | "files-api-2025-04-14"
-  | "extended-cache-ttl-2025-04-11"
-  | "skills-2025-10-02"
-  | "cache-diagnosis-2026-04-07"
-  | "ce-user-management-2026-07-13"
   | "admin-ip-allowlist-2026-10-22"
   | "ce-claude-code-managed-settings-2026-10-06"
   | "ce-connectors-2026-09-16"
   | "ce-project-tags-2026-10-09"
   | "efs-2026-10-01"
   | "google-managed-data-controls-2026-09-01"
+  | "mcp-client-2026-11-21"
   | "platform-efs-attestation-2026-11-05"
+  | "thinking-display-titles-2026-12-01"
   | "user-profiles-billing-2026-10-01"
   | (string & {});
 /** Optional header to specify the beta version(s) you want to use. */
@@ -794,7 +786,19 @@ export interface BetaRequestMCPToolUseBlock {
   server_name: string;
   type: string;
 }
-export type BetaRequestMCPToolResultBlockContentCase1List = Array<BetaRequestTextBlock>;
+/** An image from an MCP tool's result, sent back from an earlier response. */
+export interface BetaRequestMCPImageBlock {
+  /** The image's media type and base64 data. */
+  source: BetaBase64ImageSource;
+  /** Configures the transformations the server applies to this image before the model observes it. */
+  transformations?: BetaRequestImageTransformations | null | undefined;
+  type: string;
+}
+export type BetaRequestMCPToolResultBlockContentCase1Item =
+  | BetaRequestTextBlock
+  | BetaRequestMCPImageBlock;
+export type BetaRequestMCPToolResultBlockContentCase1List =
+  Array<BetaRequestMCPToolResultBlockContentCase1Item>;
 export type BetaRequestMCPToolResultBlockContent =
   | string
   | BetaRequestMCPToolResultBlockContentCase1List;
@@ -1545,6 +1549,8 @@ export interface BetaWebFetchTool20260318 {
 export type BetaAdvisorTool20260301AllowedCallersList = Array<BetaAllowedCaller | (string & {})>;
 /** The model that will complete your prompt. See [models](https://docs.anthropic.com/en/docs/models-overview) for additional details and options. */
 export type Model =
+  | "claude-opus-5-6"
+  | "claude-sonnet-5-6"
   | "claude-fable-5-2"
   | "claude-mythos-5-2"
   | "claude-haiku-5-5"
@@ -1694,7 +1700,7 @@ export type BetaToolUnion =
   | BetaToolSearchToolRegex20251119
   | BetaMCPToolset
   | BetaWaitTool20261101;
-/** A tool defined by value: `definition` is a `tools` entry (any kind `tools` accepts, an MCP toolset included). An `mcp_toolset` given here also requires the `mcp-client-2026-09-15` beta. */
+/** A tool defined by value: `definition` is a `tools` entry (any kind `tools` accepts, an MCP toolset included). An `mcp_toolset` given here also requires `mcp-client-2026-09-15` or a later MCP beta. */
 export interface BetaToolChangeToolDefinition {
   definition: BetaToolUnion;
   type: string;
@@ -1704,7 +1710,7 @@ export type BetaRequestToolAdditionBlockTool =
   | BetaToolChangeMCPToolReference
   | BetaToolChangeMCPToolsetReference
   | BetaToolChangeToolDefinition;
-/** Mid-conversation directive to make a tool available. ``tool`` is a reference to a tool (or MCP toolset) declared in the request's ``tools``. Under the ``inline-tools-2026-09-15`` beta it may instead be a reference to a tool defined earlier in ``messages``, or a ``tool_definition`` object that carries an inline tool definition in ``definition`` (the same object a ``tools`` entry holds). An ``mcp_toolset`` definition also requires the ``mcp-client-2026-09-15`` beta. The tool is offered to the model from this point in the conversation onward. */
+/** Mid-conversation directive to make a tool available. ``tool`` is a reference to a tool (or MCP toolset) declared in the request's ``tools``. Under the ``inline-tools-2026-09-15`` beta it may instead be a reference to a tool defined earlier in ``messages``, or a ``tool_definition`` object that carries an inline tool definition in ``definition`` (the same object a ``tools`` entry holds). An ``mcp_toolset`` definition also requires ``mcp-client-2026-09-15`` or a later MCP beta. The tool is offered to the model from this point in the conversation onward. */
 export interface BetaRequestToolAdditionBlock {
   /** Create a cache control breakpoint at this content block. */
   cache_control?: BetaCacheControlEphemeral | null | undefined;
@@ -1857,7 +1863,7 @@ export interface BetaThinkingBlockBinding {
   /** "error" (default) | "drop_block". What happens when a thinking block in `messages` fails the conversation check (it was created in a different conversation, or the messages before it have changed since). "error" fails the request with a 400 error. "drop_block" removes the failing blocks and the request proceeds; each removal is reported in `input_transformations`. */
   prefix_mismatch_behavior?: BetaThinkingPrefixMismatchBehavior | (string & {}) | null | undefined;
 }
-export type BetaThinkingDisplayMode = "summarized" | "omitted" | "updates";
+export type BetaThinkingDisplayMode = "summarized" | "omitted" | "updates" | "titles";
 export interface BetaThinkingConfigEnabled {
   /** Controls for block binding: what happens when a thinking block this request sends back fails the conversation check. `null`, absent or an empty object means every default. */
   block_binding?: BetaThinkingBlockBinding | null | undefined;
@@ -2432,7 +2438,17 @@ export interface BetaResponseMCPToolUseBlock {
   server_name: string;
   type: string;
 }
-export type BetaResponseMCPToolResultBlockContentCase1List = Array<BetaResponseTextBlock>;
+/** An image that an MCP tool returned. A `text` block takes the place of an image that is left out. */
+export interface BetaResponseMCPImageBlock {
+  /** The image's media type and base64 data. */
+  source: BetaBase64ImageSource;
+  type: string;
+}
+export type BetaResponseMCPToolResultBlockContentCase1Item =
+  | BetaResponseTextBlock
+  | BetaResponseMCPImageBlock;
+export type BetaResponseMCPToolResultBlockContentCase1List =
+  Array<BetaResponseMCPToolResultBlockContentCase1Item>;
 export type BetaResponseMCPToolResultBlockContent =
   | string
   | BetaResponseMCPToolResultBlockContentCase1List;
@@ -2616,7 +2632,8 @@ export type BetaStopReason =
   | "pause_turn"
   | "compaction"
   | "refusal"
-  | "model_context_window_exceeded";
+  | "model_context_window_exceeded"
+  | "schema_enforcement_failed";
 /** Structured information about a refusal. */
 export interface BetaRefusalStopDetails {
   /** The policy category that triggered the refusal. `null` when the refusal doesn't map to a named category. */
@@ -2892,7 +2909,7 @@ export interface BetaMessage {
   /** Content generated by the model. This is an array of content blocks, each of which has a `type` that determines its shape. Example: ```json [{"type": "text", "text": "Hi, I'm Claude."}] ``` If the request input `messages` ended with an `assistant` turn, then the response `content` will continue directly from that last turn. You can use this to constrain the model's output. For example, if the input `messages` were: ```json [ {"role": "user", "content": "What's the Greek name for Sun? (A) Sol (B) Helios (C) Sun"}, {"role": "assistant", "content": "The best answer is ("} ] ``` Then the response `content` might be: ```json [{"type": "text", "text": "B)"}] ``` */
   content: BetaMessageContentList;
   model: Model;
-  /** The reason that we stopped. This may be one the following values: * `"end_turn"`: the model reached a natural stopping point * `"max_tokens"`: we exceeded the requested `max_tokens` or the model's maximum * `"stop_sequence"`: one of your provided custom `stop_sequences` was generated * `"tool_use"`: the model invoked one or more tools * `"pause_turn"`: we paused a long-running turn. You may provide the response back as-is in a subsequent request to let the model continue. * `"refusal"`: when streaming classifiers intervene to handle potential policy violations * `"model_context_window_exceeded"`: we exceeded the model's context window In non-streaming mode this value is always non-null. In streaming mode, it is null in the `message_start` event and non-null otherwise. */
+  /** The reason the response stopped. Possible values: * `"end_turn"`: The model reached a natural stopping point. * `"max_tokens"`: The response reached your `max_tokens` limit or the model's maximum. * `"stop_sequence"`: The model generated one of your `stop_sequences`. * `"tool_use"`: The model called one or more tools. * `"pause_turn"`: The API paused a long-running turn. To continue, send the response back as-is in another request. * `"refusal"`: Streaming classifiers intervened to handle a possible policy violation. * `"model_context_window_exceeded"`: The model reached its context window limit. * `"schema_enforcement_failed"`: The model's output didn't match the schema of your output format or strict tool. Discard the response, and don't run its tool calls. This value is null only in the `message_start` event of a streaming response. */
   stop_reason: BetaStopReason | null;
   /** Which custom stop sequence was generated, if any. This value will be a non-null string if one of your custom stop sequences was generated. */
   stop_sequence: string | null;

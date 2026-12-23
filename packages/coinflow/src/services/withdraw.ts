@@ -915,6 +915,7 @@ export type PaymentProcessor =
   | "nmi_direct"
   | "mvb"
   | "fifththird"
+  | "worldpaycanada"
   | "natwest"
   | "crb"
   | "highnote"
@@ -965,7 +966,6 @@ export interface NatWestNamedMid {
   entityId: string;
   mcc?: string | null | undefined;
   name: string;
-  label?: string | undefined;
   enabled: boolean;
   currencies?: NatWestNamedMidCurrenciesList | undefined;
 }
@@ -2804,6 +2804,7 @@ export interface IWithdrawerWithAccounts {
   /** When true, the merchant's `duplicateWithdrawerPolicy` never blocks this withdrawer for sharing a verified identity with another withdrawer. It still counts as a match when checking other withdrawers. */
   duplicateIdentityExempt?: boolean | undefined;
   createdAt?: string | undefined;
+  updatedAt?: string | undefined;
   bankAccounts: IWithdrawerWithAccountsBankAccountsList;
   cards: IWithdrawerWithAccountsCardsList;
   ibans: IWithdrawerWithAccountsIbansList;
@@ -2986,6 +2987,7 @@ export interface IBackwardBusiness {
   /** When true, the merchant's `duplicateWithdrawerPolicy` never blocks this withdrawer for sharing a verified identity with another withdrawer. It still counts as a match when checking other withdrawers. */
   duplicateIdentityExempt?: boolean | undefined;
   createdAt?: string | undefined;
+  updatedAt?: string | undefined;
   business: boolean;
   ubos: IBackwardBusinessUbosList;
 }
@@ -3058,6 +3060,7 @@ export interface IBackwardUser {
   /** When true, the merchant's `duplicateWithdrawerPolicy` never blocks this withdrawer for sharing a verified identity with another withdrawer. It still counts as a match when checking other withdrawers. */
   duplicateIdentityExempt?: boolean | undefined;
   createdAt?: string | undefined;
+  updatedAt?: string | undefined;
   user: boolean;
   dwolla?: DwollaWithdrawerInfo | undefined;
   watchlistExempt: WatchlistStatus;
@@ -3707,6 +3710,7 @@ export interface IWithdrawer {
   /** When true, the merchant's `duplicateWithdrawerPolicy` never blocks this withdrawer for sharing a verified identity with another withdrawer. It still counts as a match when checking other withdrawers. */
   duplicateIdentityExempt?: boolean | undefined;
   createdAt?: string | undefined;
+  updatedAt?: string | undefined;
 }
 export interface WithdrawerVerificationRequiredResponse {
   verification: Verification;
@@ -4711,6 +4715,7 @@ function __c4(j: number): any {
           blockCardReuseExempt: S.optional(S.Boolean),
           duplicateIdentityExempt: S.optional(S.Boolean),
           createdAt: S.optional(S.String),
+          updatedAt: S.optional(S.String),
           bankAccounts: __S(129, __c4, 1),
           cards: __S(131, __c4, 3),
           ibans: __S(133, __c4, 5),
@@ -4821,6 +4826,7 @@ function __c8(j: number): any {
           blockCardReuseExempt: S.optional(S.Boolean),
           duplicateIdentityExempt: S.optional(S.Boolean),
           createdAt: S.optional(S.String),
+          updatedAt: S.optional(S.String),
           business: S.Boolean,
           ubos: __S(257, __c8, 1),
         }),
@@ -4874,6 +4880,7 @@ function __c10(j: number): any {
           blockCardReuseExempt: S.optional(S.Boolean),
           duplicateIdentityExempt: S.optional(S.Boolean),
           createdAt: S.optional(S.String),
+          updatedAt: S.optional(S.String),
           user: S.Boolean,
           dwolla: S.optional(__S(320, __c10, 0)),
           watchlistExempt: S.String,

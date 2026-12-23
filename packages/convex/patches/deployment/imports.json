@@ -1,5 +1,5 @@
 {
-  "description": "Imports. The spec's `ImportJobState` is a oneOf of six objects, each with a one-value `state` enum, and convert keeps only the first (`uploading`); list all six states. `POST /imports` sends `file` as a multipart `format: binary` part, so it is a blob.",
+  "description": "Imports. The spec's `ImportJobState` is a oneOf of six objects, each with a one-value `state` enum, and convert keeps only the first (`uploading`); list all six states.",
   "patches": [
     {
       "op": "replace",
@@ -24,11 +24,6 @@
         },
         "FAILED": { "target": "smithy.api#Unit", "traits": { "smithy.api#enumValue": "failed" } }
       }
-    },
-    {
-      "op": "replace",
-      "path": "/shapes/com.convex.deployment#CreateImportRequest/members/file/target",
-      "value": "smithy.api#Blob"
     }
   ]
 }

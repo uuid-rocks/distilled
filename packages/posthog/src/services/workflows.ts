@@ -1660,14 +1660,14 @@ export interface HogFlowPublishImpactDeletedStep {
 }
 /** Per deleted step: how many runs are parked there and where they go. Empty for content-only edits. */
 export type HogFlowPublishImpactDeletedStepsList = Array<HogFlowPublishImpactDeletedStep>;
-/** Ids of steps whose content references the variable. */
+/** Ids of steps that read the variable and that a run on any live step can reach before a step that sets it. On a draft too large to walk, every step that reads it. */
 export type HogFlowPublishImpactEmptyVariableReferencedByList = Array<string>;
 export interface HogFlowPublishImpactEmptyVariable {
   /** Variable that renders empty for runs already past its producer. */
   variable: string;
   /** Id of the new action that sets it; null when the draft newly declares it as a workflow variable. */
   set_by: string | null;
-  /** Ids of steps whose content references the variable. */
+  /** Ids of steps that read the variable and that a run on any live step can reach before a step that sets it. On a draft too large to walk, every step that reads it. */
   referenced_by: HogFlowPublishImpactEmptyVariableReferencedByList;
 }
 /** Variables that render empty for runs predating their producer. */
@@ -1793,7 +1793,7 @@ export interface ListHogFlowsRequest {
   project_id: string;
   /** Pass `true` to return broadcasts plus the ordinary workflows the broadcasts UI can render: a batch trigger and a single email step. */
   broadcast_eligible?: boolean | undefined;
-  /** Comma-separated broadcast statuses as the broadcasts UI shows them: draft, scheduled, sending, sent, partially_sent, failed, archived. Scheduled, sending, sent, partially_sent and failed come from the latest run and whether a schedule still has sends to come. A latest run that is completed reads as sent, partially_failed as partially_sent, and failed or cancelled as failed. With a schedule still to come, a completed or partially_failed latest run reads as scheduled. */
+  /** Comma-separated broadcast statuses as the broadcasts UI shows them: draft, scheduled, sending, sent, partially_sent, failed, archived. Scheduled, sending, sent, partially_sent and failed come from the latest run and whether a schedule still has sends to come. A latest run that is completed reads as sent, partially_failed as partially_sent, and failed or cancelled as failed. With a schedule still to come, a completed, partially_failed or cancelled latest run reads as scheduled. */
   broadcast_status?: string | undefined;
   created_at?: string | undefined;
   /** Filter to workflows created by the user with this uuid. */

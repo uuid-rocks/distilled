@@ -20,6 +20,7 @@
 
 import * as EffectConfig from "@distilled.cloud/core/config";
 import { ConfigError } from "@distilled.cloud/core/errors";
+import { responseStatusOf } from "@distilled.cloud/core/response-status";
 import { lenient } from "@distilled.cloud/core/response-validation";
 import { loadModule } from "@distilled.cloud/core/sdk-error";
 import { refreshing } from "@distilled.cloud/core/token-cache";
@@ -47,9 +48,10 @@ export interface Config {
 }
 
 export class Credentials
-  extends /*@__PURE__*/ Context.Service<Credentials, Effect.Effect<Config>>()(
-    "AnthropicCredentials",
-  ) {}
+  extends /*@__PURE__*/ Context.Service<
+    Credentials,
+    Effect.Effect<Config, FederationTokenRefused | FederationExchangeFailed>
+  >()("AnthropicCredentials") {}
 
 const envConfig = /*@__PURE__*/ EffectConfig.all({
   apiKey: /*@__PURE__*/ EffectConfig.Redacted("ANTHROPIC_API_KEY").pipe(
@@ -203,12 +205,7 @@ export const makeFederationCredentials = (
   HttpClient.HttpClient
 > =>
   Effect.gen(function* () {
-    let status: number | undefined;
-    const client = HttpClient.tap(yield* HttpClient.HttpClient, (response) =>
-      Effect.sync(() => {
-        status = response.status;
-      }),
-    );
+    const client = yield* HttpClient.HttpClient;
     const apiBaseUrl = config.apiBaseUrl ?? DEFAULT_API_BASE_URL;
     const version = config.version ?? DEFAULT_ANTHROPIC_VERSION;
     const exchange = Effect.gen(function* () {
@@ -224,7 +221,6 @@ export const makeFederationCredentials = (
       if (Redacted.value(assertion).length > MAX_ASSERTION_BYTES) {
         return yield* failed("the identity token is longer than the 16 KiB the endpoint accepts");
       }
-      status = undefined;
       const Organizations = yield* loadModule(() => import("./services/organizations.ts")).pipe(
         Effect.mapError((cause) => failed(cause.message)),
       );
@@ -251,7 +247,7 @@ export const makeFederationCredentials = (
                 message: `Anthropic refused the workload's identity token for federation rule ${config.federationRuleId}: ${reasonOf(cause)}. The rule may not exist, or the token's issuer or claims do not match it`,
                 requestId: requestIdOf(cause),
               })
-            : failed(reasonOf(cause), status, requestIdOf(cause)),
+            : failed(reasonOf(cause), responseStatusOf(cause), requestIdOf(cause)),
         ),
       );
     });
@@ -269,3 +265,15 @@ export const makeFederationCredentials = (
         failed(`no answer after ${timeoutMs / 1000} s`),
     }).pipe(Effect.map((cached) => cached.config));
   });
+
+/**
+ * Layer from workload identity federation: the workload's signed OIDC token
+ * is exchanged for a short-lived access token on first use and again
+ * shortly before it expires. A refused token fails the operation with
+ * {@link FederationTokenRefused}; any other failed exchange with
+ * {@link FederationExchangeFailed}. Needs an `HttpClient` for the exchange.
+ */
+export const fromFederation = (
+  config: FederationConfig,
+): Layer.Layer<Credentials, never, HttpClient.HttpClient> =>
+  Layer.effect(Credentials, makeFederationCredentials(config));

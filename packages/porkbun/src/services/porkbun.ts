@@ -533,6 +533,8 @@ export interface ApikeySharesResponseSharesItem {
   claimedVia?: string | null | undefined;
   /** The link to send the other person: https://porkbun.com/share/<token>. Opening it never claims anything. */
   shareUrl?: string | undefined;
+  /** On an `ACTIVE` share, when this credential may not hand out the link, code and prompt: says why. The account holder can see them on porkbun.com. */
+  shareUrlNote?: string | undefined;
   /** An SVG QR code of shareUrl. */
   qrCodeUrl?: string | undefined;
   /** Short code (e.g. `ABCD-2345`) for connecting the Claude app or ChatGPT: they add the Porkbun connector, choose Connect, then "I have a share code". */
@@ -2162,6 +2164,8 @@ export interface GetApikeyShareResponseSharesItem {
   claimedVia?: string | null | undefined;
   /** The link to send the other person: https://porkbun.com/share/<token>. Opening it never claims anything. */
   shareUrl?: string | undefined;
+  /** On an `ACTIVE` share, when this credential may not hand out the link, code and prompt: says why. The account holder can see them on porkbun.com. */
+  shareUrlNote?: string | undefined;
   /** An SVG QR code of shareUrl. */
   qrCodeUrl?: string | undefined;
   /** Short code (e.g. `ABCD-2345`) for connecting the Claude app or ChatGPT: they add the Porkbun connector, choose Connect, then "I have a share code". */
@@ -4881,7 +4885,7 @@ export const apikeyRevokeShare: API.OperationMethod<
 }));
 
 export type ApikeySharesError = BadRequest | PorkbunOpError;
-/** List site shares This account's site shares (`/apikey/share`), newest first: `status` is `PENDING` (waiting for the account holder's approval), `ACTIVE` (approved, link not used), `CLAIMED` (the other person connected), `REVOKED` or `EXPIRED`. For an `ACTIVE` share, keys with full access or the `account` permission also get `shareUrl`, `qrCodeUrl`, `shareCode` and `handoffPrompt` to pass on; other keys see the share without them. A domain-limited key sees only its domains' shares. Also available via GET. */
+/** List site shares This account's site shares (`/apikey/share`), newest first: `status` is `PENDING` (waiting for the account holder's approval), `ACTIVE` (approved, link not used), `CLAIMED` (the other person connected), `REVOKED` or `EXPIRED`. For an `ACTIVE` share, the account holder's own keys with full access or the `account` permission, and full-access connected apps, also get `shareUrl`, `qrCodeUrl`, `shareCode` and `handoffPrompt` to pass on; other credentials (including a connected app with limited access, which could otherwise claim the share for itself) see the share without them and get `shareUrlNote` instead. A domain-limited key sees only its domains' shares. Also available via GET. */
 export const apikeyShares: API.OperationMethod<
   ApikeySharesRequest,
   ApikeySharesResponse,
@@ -5349,7 +5353,7 @@ export const deleteHosting: API.OperationMethod<
 }));
 
 export type DeleteWebhookError = NotFound | PorkbunOpError;
-/** Delete a webhook endpoint Delete a webhook endpoint by id. Deliveries stop immediately. */
+/** Delete a webhook endpoint Delete a webhook endpoint by id. Deliveries stop immediately. A limited connected app can delete only webhooks it created (INSUFFICIENT_SCOPE otherwise). */
 export const deleteWebhook: API.OperationMethod<
   DeleteWebhookRequest,
   DeleteWebhookResponse,
@@ -6051,7 +6055,7 @@ export const emailRenewMailbox: API.OperationMethod<
 }));
 
 export type EmailSetPasswordError = BadRequest | PorkbunOpError;
-/** Set email hosting password Set the password for an email hosting account associated with a domain managed by your API key. */
+/** Set email hosting password Set the password for an email hosting account associated with a domain managed by your API key. A limited connected app can set passwords only on mailboxes it set up (INSUFFICIENT_SCOPE otherwise). */
 export const emailSetPassword: API.OperationMethod<
   EmailSetPasswordRequest,
   BasicResponse,
@@ -6159,7 +6163,7 @@ export const getApikey: API.OperationMethod<
 }));
 
 export type GetApikeyShareError = BadRequest | PorkbunOpError;
-/** List site shares This account's site shares (`/apikey/share`), newest first: `status` is `PENDING` (waiting for the account holder's approval), `ACTIVE` (approved, link not used), `CLAIMED` (the other person connected), `REVOKED` or `EXPIRED`. For an `ACTIVE` share, keys with full access or the `account` permission also get `shareUrl`, `qrCodeUrl`, `shareCode` and `handoffPrompt` to pass on; other keys see the share without them. A domain-limited key sees only its domains' shares. Also available via GET. **`approveUrl` is null on a PENDING share, on purpose.** The approval link grants access to the domain, so it is returned once -- when the share is created -- and never again; re-serving it here would let any key that can read shares harvest pending links. `approveUrlNote` says so in the response. A lost link is replaced by revoking the share and creating another. */
+/** List site shares This account's site shares (`/apikey/share`), newest first: `status` is `PENDING` (waiting for the account holder's approval), `ACTIVE` (approved, link not used), `CLAIMED` (the other person connected), `REVOKED` or `EXPIRED`. For an `ACTIVE` share, the account holder's own keys with full access or the `account` permission, and full-access connected apps, also get `shareUrl`, `qrCodeUrl`, `shareCode` and `handoffPrompt` to pass on; other credentials (including a connected app with limited access, which could otherwise claim the share for itself) see the share without them and get `shareUrlNote` instead. A domain-limited key sees only its domains' shares. Also available via GET. **`approveUrl` is null on a PENDING share, on purpose.** The approval link grants access to the domain, so it is returned once -- when the share is created -- and never again; re-serving it here would let any key that can read shares harvest pending links. `approveUrlNote` says so in the response. A lost link is replaced by revoking the share and creating another. */
 export const getApikeyShare: API.OperationMethod<
   GetApikeyShareRequest,
   GetApikeyShareResponse,
@@ -6641,7 +6645,7 @@ export const getPricingGet: API.OperationMethod<
 }));
 
 export type GetSslError = BadRequest | PorkbunOpError;
-/** Retrieve SSL bundle Retrieve the Let's Encrypt SSL certificate bundle for a domain. The certificate must already be issued (status HAVECERT). Token-based access is not supported for this endpoint. Supports both GET (with header auth) and POST (with body or header auth). */
+/** Retrieve SSL bundle Retrieve the Let's Encrypt SSL certificate bundle for a domain. The certificate must already be issued (status HAVECERT). Token-based access is not supported for this endpoint. A connected app with limited access gets `INSUFFICIENT_SCOPE` (the private key would outlive its connection); your own keys and full-access apps are not affected. Supports both GET (with header auth) and POST (with body or header auth). */
 export const getSsl: API.OperationMethod<
   GetSslRequest,
   GetSslResponse,
@@ -6659,7 +6663,7 @@ export const getSsl: API.OperationMethod<
 }));
 
 export type GetSslRetrieveError = BadRequest | PorkbunOpError;
-/** Retrieve SSL bundle Retrieve the Let's Encrypt SSL certificate bundle for a domain. The certificate must already be issued (status HAVECERT). Token-based access is not supported for this endpoint. Supports both GET (with header auth) and POST (with body or header auth). */
+/** Retrieve SSL bundle Retrieve the Let's Encrypt SSL certificate bundle for a domain. The certificate must already be issued (status HAVECERT). Token-based access is not supported for this endpoint. A connected app with limited access gets `INSUFFICIENT_SCOPE` (the private key would outlive its connection); your own keys and full-access apps are not affected. Supports both GET (with header auth) and POST (with body or header auth). */
 export const getSslRetrieve: API.OperationMethod<
   GetSslRetrieveRequest,
   GetSslRetrieveResponse,
@@ -6695,7 +6699,7 @@ export const getTransferGet: API.OperationMethod<
 }));
 
 export type GetWebhookError = NotFound | PorkbunOpError;
-/** Get a webhook endpoint Fetch a single webhook endpoint by id, with delivery health. The signing secret is included for keys with full access or the account scope; read-only keys get it omitted. Read-only; supports GET (header auth) or POST (body or header auth). */
+/** Get a webhook endpoint Fetch a single webhook endpoint by id, with delivery health. The signing secret is included for keys with full access or the account scope; read-only keys get it omitted, and a limited connected app gets it only for webhooks it created. Read-only; supports GET (header auth) or POST (body or header auth). */
 export const getWebhook: API.OperationMethod<
   GetWebhookRequest,
   WebhookEndpointResponse,
@@ -7523,7 +7527,7 @@ export const listTransfersGet: API.OperationMethod<
 }));
 
 export type ListWebhookError = BadRequest | PorkbunOpError;
-/** List webhook endpoints List all webhook endpoints registered on the authenticated account, with delivery health. Each endpoint's signing secret is included for keys with full access or the account scope; read-only keys get it omitted. Read-only; supports GET (header auth) or POST (body or header auth). */
+/** List webhook endpoints List all webhook endpoints registered on the authenticated account, with delivery health. Each endpoint's signing secret is included for keys with full access or the account scope; read-only keys get it omitted, and a limited connected app gets it only for webhooks it created. Read-only; supports GET (header auth) or POST (body or header auth). */
 export const listWebhook: API.OperationMethod<
   ListWebhookRequest,
   WebhookListResponse,
@@ -7659,7 +7663,7 @@ export const renewDomain: API.OperationMethod<
 }));
 
 export type ResendWebhookError = BadRequest | NotFound | PorkbunOpError;
-/** Resend a delivery Re-queue a past delivery to its endpoint. Clones it into a fresh attempt reusing the ORIGINAL event id (so consumers that dedupe on X-Porkbun-Webhook-Id treat it as the same event). The endpoint must still exist and be ACTIVE. The original delivery row is left intact as history. */
+/** Resend a delivery Re-queue a past delivery to its endpoint. Clones it into a fresh attempt reusing the ORIGINAL event id (so consumers that dedupe on X-Porkbun-Webhook-Id treat it as the same event). The endpoint must still exist and be ACTIVE. The original delivery row is left intact as history. At most 10 tests and resends per endpoint per 10 minutes (`RATE_LIMIT_EXCEEDED`); a connected app with limited access can resend only to webhooks it created (`INSUFFICIENT_SCOPE`). */
 export const resendWebhook: API.OperationMethod<
   ResendWebhookRequest,
   WebhookResendResponse,
@@ -7893,7 +7897,7 @@ export const shareApikey: API.OperationMethod<
 }));
 
 export type TestWebhookError = BadRequest | NotFound | PorkbunOpError;
-/** Send a test event Enqueue a `webhook.test` event to the endpoint so you can confirm reachability and that your signature verification works. The endpoint must be ACTIVE. Delivery is asynchronous (usually within a minute). */
+/** Send a test event Enqueue a `webhook.test` event to the endpoint so you can confirm reachability and that your signature verification works. The endpoint must be ACTIVE. Delivery is asynchronous (usually within a minute). At most 10 tests and resends per endpoint per 10 minutes (`RATE_LIMIT_EXCEEDED`); a connected app with limited access can test only webhooks it created (`INSUFFICIENT_SCOPE`). */
 export const testWebhook: API.OperationMethod<
   TestWebhookRequest,
   WebhookTestResponse,
@@ -7983,7 +7987,7 @@ export const topupMpp: API.OperationMethod<
 }));
 
 export type TransferDomainError = PorkbunOpError;
-/** Initiate a domain transfer Initiates an inbound domain transfer to Porkbun, paid from account credit, directly in USDC, or by card. The transfer is processed asynchronously and typically takes 5-7 days to complete. **Requirements:** - Account email and phone must be verified. - Sufficient account credit to cover the transfer cost, or `"payWith": "usdc"` / `"card"` to pay directly. - Domain must not already be in your account. - No other active transfer for the same domain. - `.uk` and manage-only TLDs are not supported via API. - Premium domain transfers are not supported via API. - Some registries refuse registrant contacts on temporary or encrypted email providers and suspend domains that use one. `.in` and its second levels are the first; a transfer whose registrant contact uses one is refused with `REGISTRANT_EMAIL_NOT_ACCEPTED` before any charge. This is about the contact recorded on the domain, not about who hosts mail for it. ## Dry run Add `dryRun: true` to validate everything and preview the cost WITHOUT initiating the transfer or charging -- nothing is created. Example response: ```json { "status": "SUCCESS", "dryRun": true, "wouldSucceed": true, "operation": "transfer", "domain": "example.com", "tld": "com", "available": "unavailable", "premium": false, "duration": 1, "cost": 999, "costDisplay": "$9.99", "balance": 5000, "sufficientFunds": true, "message": "Dry run: this transfer would succeed and cost $9.99. No order was created and no charge was made.", "requestId": "019e04fa-5f22-7c93-8a41-2e9d0b3f6c77" } ``` **Paying for it.** Two ways. **From prepaid account credit** (the default): no card on file is charged at purchase time, so the balance has to be there first. Read it with `GET /account/balance`; add to it with `POST /account/topup` (a saved card, with the account holder's OK), `POST /account/topupMpp` (the user's card from a Stripe Link agent wallet), `POST /account/topupCrypto` (USDC) or at https://porkbun.com/account/credit, and auto top-up at https://porkbun.com/account/api keeps it filled. Too little credit returns `INSUFFICIENT_FUNDS` with `cost`, `balance`, `shortfall` and `usdcAmountToCover` in cents. **Or directly in USDC:** add `"payWith": "usdc"` and an x402 client pays the HTTP 402 this returns (`PAYMENT_REQUIRED`, terms in the `PAYMENT-REQUIRED` header) and repeats the request with `PAYMENT-SIGNATURE`; no credit is needed, and if the purchase fails the payment stays on the account as credit (https://porkbun.com/llms/guides/pay-with-usdc-x402). **Or by card with a hold:** `"payWith": "card"` returns a single-use `payUrl` to pay from a Stripe Link agent wallet (it only authorizes); repeat with `cardPaymentId`, and the hold is captured if the purchase succeeds or released if it fails (https://porkbun.com/llms/guides/pay-with-card-mpp). Either way the account's monthly API spend limit applies ($100 a month until the account holder sets their own; `MONTHLY_SPEND_LIMIT_EXCEEDED`). `dryRun: true` reports cost and balance without charging, and `dryRun` with `cost: 0` returns a quote. */
+/** Initiate a domain transfer Initiates an inbound domain transfer to Porkbun, paid from account credit, directly in USDC, or by card. The transfer is processed asynchronously and typically takes 5-7 days to complete. **Requirements:** - Account email and phone must be verified. - Sufficient account credit to cover the transfer cost, or `"payWith": "usdc"` / `"card"` to pay directly. - Domain must not already be registered at Porkbun, in your account or another (`DOMAIN_ALREADY_AT_PORKBUN` for another account; nothing is charged, dry runs included). - No other active transfer for the same domain, in your account or another (`TRANSFER_IN_PROGRESS`; nothing is charged). Long-failed attempts by other accounts do not block it. - `.uk` and manage-only TLDs are not supported via API. - Premium domain transfers are not supported via API. - Some registries refuse registrant contacts on temporary or encrypted email providers and suspend domains that use one. `.in` and its second levels are the first; a transfer whose registrant contact uses one is refused with `REGISTRANT_EMAIL_NOT_ACCEPTED` before any charge. This is about the contact recorded on the domain, not about who hosts mail for it. ## Dry run Add `dryRun: true` to validate everything and preview the cost WITHOUT initiating the transfer or charging -- nothing is created. Example response: ```json { "status": "SUCCESS", "dryRun": true, "wouldSucceed": true, "operation": "transfer", "domain": "example.com", "tld": "com", "available": "unavailable", "premium": false, "duration": 1, "cost": 999, "costDisplay": "$9.99", "balance": 5000, "sufficientFunds": true, "message": "Dry run: this transfer would succeed and cost $9.99. No order was created and no charge was made.", "requestId": "019e04fa-5f22-7c93-8a41-2e9d0b3f6c77" } ``` **Paying for it.** Two ways. **From prepaid account credit** (the default): no card on file is charged at purchase time, so the balance has to be there first. Read it with `GET /account/balance`; add to it with `POST /account/topup` (a saved card, with the account holder's OK), `POST /account/topupMpp` (the user's card from a Stripe Link agent wallet), `POST /account/topupCrypto` (USDC) or at https://porkbun.com/account/credit, and auto top-up at https://porkbun.com/account/api keeps it filled. Too little credit returns `INSUFFICIENT_FUNDS` with `cost`, `balance`, `shortfall` and `usdcAmountToCover` in cents. **Or directly in USDC:** add `"payWith": "usdc"` and an x402 client pays the HTTP 402 this returns (`PAYMENT_REQUIRED`, terms in the `PAYMENT-REQUIRED` header) and repeats the request with `PAYMENT-SIGNATURE`; no credit is needed, and if the purchase fails the payment stays on the account as credit (https://porkbun.com/llms/guides/pay-with-usdc-x402). **Or by card with a hold:** `"payWith": "card"` returns a single-use `payUrl` to pay from a Stripe Link agent wallet (it only authorizes); repeat with `cardPaymentId`, and the hold is captured if the purchase succeeds or released if it fails (https://porkbun.com/llms/guides/pay-with-card-mpp). Either way the account's monthly API spend limit applies ($100 a month until the account holder sets their own; `MONTHLY_SPEND_LIMIT_EXCEEDED`). `dryRun: true` reports cost and balance without charging, and `dryRun` with `cost: 0` returns a quote. */
 export const transferDomain: API.OperationMethod<
   TransferDomainRequest,
   TransferDomainResponse2,
@@ -10922,6 +10926,7 @@ function __c131(j: number): any {
           claimed: S.optional(S.NullOr(S.String)),
           claimedVia: S.optional(S.NullOr(S.String)),
           shareUrl: S.optional(S.String),
+          shareUrlNote: S.optional(S.String),
           qrCodeUrl: S.optional(S.String),
           shareCode: S.optional(S.String),
           handoffPrompt: S.optional(S.String),

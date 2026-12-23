@@ -5,7 +5,13 @@ import * as S from "@distilled.cloud/core/schema-lite";
 import * as __L from "@distilled.cloud/core/schema-lite";
 import type * as Redacted from "effect/Redacted";
 import { VercelServiceErrors } from "../errors.ts";
-import { VercelProtocol, type VercelOpError, type VercelOpContext } from "../protocol.ts";
+import {
+  VercelProtocol,
+  VercelPublicProtocol,
+  type VercelPublicOpContext,
+  type VercelOpError,
+  type VercelOpContext,
+} from "../protocol.ts";
 import * as Retry from "../retry.ts";
 import * as T from "../traits.ts";
 // Schema table, filled on first reach (see __S at the end).
@@ -119,7 +125,7 @@ export interface CreateApiKeysRequestAiGatewayQuota {
   /** Spend percentages (a subset of [50, 75, 100]) at which to send a spend alert. */
   alertThresholds?: CreateApiKeysRequestAiGatewayQuotaAlertThresholdsList | undefined;
 }
-/** Optional generic metadata for the API key. The accepted shape depends on the key's `purpose` and is validated on creation; for `ai-gateway` keys this accepts `environment`. */
+/** Optional generic metadata for the API key. The accepted shape depends on the key's `purpose` and is validated on creation; for `ai-gateway` keys this accepts `environment` and `budgetGroupId`. `budgetGroupId` is the ID of a budget group in the key's team (`grp_` followed by a 26-character ULID). Once group budgets are on for the team, the key's spend counts toward that group's budget, in addition to the key's other budgets. A change to a key's group can take a few minutes to apply. Setting it requires permission to manage AI Gateway budgets, the group must exist and not be archived, and it can't be set when `exchange` is true. */
 export type CreateApiKeysRequestMetadataMap = { [key: string]: unknown | undefined };
 export interface CreateApiKeysRequest {
   /** The API key's purpose, which restricts how it can be used. */
@@ -132,7 +138,7 @@ export interface CreateApiKeysRequest {
   expiresAt?: number | undefined;
   /** Optional AI Gateway quota configuration for the API key. */
   aiGatewayQuota?: CreateApiKeysRequestAiGatewayQuota | undefined;
-  /** Optional generic metadata for the API key. The accepted shape depends on the key's `purpose` and is validated on creation; for `ai-gateway` keys this accepts `environment`. */
+  /** Optional generic metadata for the API key. The accepted shape depends on the key's `purpose` and is validated on creation; for `ai-gateway` keys this accepts `environment` and `budgetGroupId`. `budgetGroupId` is the ID of a budget group in the key's team (`grp_` followed by a 26-character ULID). Once group budgets are on for the team, the key's spend counts toward that group's budget, in addition to the key's other budgets. A change to a key's group can take a few minutes to apply. Setting it requires permission to manage AI Gateway budgets, the group must exist and not be archived, and it can't be set when `exchange` is true. */
   metadata?: CreateApiKeysRequestMetadataMap | undefined;
 }
 /** Spend percentages (a subset of [50, 75, 100]) at which to send a spend alert. Empty or undefined disables alerts. */
@@ -191,7 +197,7 @@ export interface APIKey {
   /** The ID of the app that created the API key, if any */
   createdByAppId: string | null;
   quota?: APIKeyQuota | undefined;
-  /** Generic metadata attached to the API key. The accepted shape depends on the key's `purpose` and is validated when the key is created. For `ai-gateway` keys this carries `environment` and `spendAttribution`. */
+  /** Generic metadata attached to the API key. The accepted shape depends on the key's `purpose` and is validated when the key is created. For `ai-gateway` keys this carries `environment` and `spendAttribution`, plus `budgetGroupId` when the key is bound to a budget group: the ID of a budget group in the key's team. Once group budgets are on for the team, the key's spend counts toward that group's budget, in addition to its other budgets. */
   metadata?: unknown | undefined;
 }
 export interface CreateApiKeysResponse {
@@ -506,13 +512,13 @@ export const exchangeSsoToken: API.OperationMethod<
   ExchangeSsoTokenRequest,
   ExchangeSsoTokenResponse,
   ExchangeSsoTokenError,
-  VercelOpContext
+  VercelPublicOpContext
 > = /*@__PURE__*/ API.make(() => ({
   input: __S(40, __c5, 0) as any as S.Schema<ExchangeSsoTokenRequest>,
   output: __S(41, __c5, 1) as any as S.Schema<ExchangeSsoTokenResponse>,
   errors: [BadRequest, Forbidden],
   serviceErrors: VercelServiceErrors,
-  protocol: VercelProtocol,
+  protocol: VercelPublicProtocol,
   retry: Retry.Retry,
   telemetry: TELEMETRY,
   span: "ExchangeSsoToken",

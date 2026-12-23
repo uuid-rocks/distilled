@@ -63,6 +63,7 @@ export const SPEC_REPOS: readonly SpecRepo[] = [
   { package: "boxd" },
   { package: "braintrust" },
   { package: "browserbase" },
+  { package: "bunny" },
   // celld publishes no API description: its models are hand-written in
   // spec-repos/celld/models/ and shipped by the mirror.
   { package: "celld" },
@@ -87,6 +88,7 @@ export const SPEC_REPOS: readonly SpecRepo[] = [
   { package: "docker" },
   { package: "dokploy" },
   { package: "doppler" },
+  { package: "dropbox" },
   { package: "e2b" },
   { package: "elasticsearch" },
   { package: "entire" },
@@ -95,10 +97,10 @@ export const SPEC_REPOS: readonly SpecRepo[] = [
   { package: "expo", mirror: "expo-eas" },
   { package: "fly-io" },
   { package: "forgejo" },
-  { package: "gcp" },
   { package: "github" },
   // GitLab's OpenAPI 3 description, from the gitlab-org/gitlab repository.
   { package: "gitlab" },
+  { package: "google", mirror: "gcp" },
   { package: "grafana" },
   { package: "grafana-cloud" },
   { package: "growthbook" },
@@ -199,6 +201,7 @@ export const SPEC_REPOS: readonly SpecRepo[] = [
   { package: "stripe" },
   { package: "supabase" },
   { package: "surrealdb" },
+  { package: "surrealdb-cloud" },
   { package: "tailscale" },
   { package: "technitium" },
   // Telegram publishes no machine-readable description; the mirror saves the
@@ -209,6 +212,8 @@ export const SPEC_REPOS: readonly SpecRepo[] = [
   // One OpenAPI document per component, listed by the Swagger UI page
   // ticketco.events/docs/api/index.html.
   { package: "ticketco" },
+  // Structured HTML pages from developers.tiktok.com for TikTok Open API v2.
+  { package: "tiktok" },
   { package: "tiktok-business" },
   { package: "tinybird" },
   { package: "trigger-dev" },
@@ -233,6 +238,7 @@ export const SPEC_REPOS: readonly SpecRepo[] = [
   { package: "whatsapp" },
   { package: "whop" },
   { package: "workos" },
+  // X API v2 OpenAPI plus Markdown twins of the docs.x.com/x-ads-api pages.
   { package: "x" },
   { package: "xata" },
   { package: "yandex-cloud" },

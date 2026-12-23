@@ -20,6 +20,7 @@ import * as Category from "./category.ts";
 import { ConfigError } from "./config.ts";
 import { isEffectStream, isOpaqueValue } from "./plain-values.ts";
 import { parseServerRetryHint } from "./retry-after.ts";
+import { decodingDefaultOf, hasDecodingDefault } from "./schema-lite-impl.ts";
 import * as Schema from "./schema-lite-typed.ts";
 import { SdkError } from "./sdk-error.ts";
 import { restoreStack, suppressStack } from "./telemetry.ts";
@@ -30,6 +31,7 @@ import {
   deepQuerySymbol,
   formDataFileSymbol,
   getErrorMatchers,
+  headerJsonSymbol,
   headerSymbol,
   httpBodySymbol,
   httpSymbol,
@@ -71,6 +73,8 @@ export interface ResponseHeaderMember {
   readonly wire: string;
   /** The member is a number; the header's text is parsed. */
   readonly number: boolean;
+  /** The member's type, when the header carries it as JSON (`T.Header(name, { json: true })`). */
+  readonly json: AST.AST | undefined;
 }
 
 const noHeaderMembers: ReadonlyArray<ResponseHeaderMember> = [];
@@ -87,6 +91,7 @@ export const responseHeaderMembers = (outputAst: AST.AST): ReadonlyArray<Respons
       key: String(prop.name),
       wire: nameOf(prop, headerSymbol).toLowerCase(),
       number: resolveNode(prop.type)._tag === "Number",
+      json: hasPropAnn(prop, headerJsonSymbol) ? prop.type : undefined,
     });
   }
   members = found.length === 0 ? noHeaderMembers : found;
@@ -96,9 +101,11 @@ export const responseHeaderMembers = (outputAst: AST.AST): ReadonlyArray<Respons
 
 /**
  * Copy the response headers an output declares onto its decoded body. A
- * number member gets the header parsed; text that is not a number is kept
- * as sent, so strict validation reports it. A body that is not an object
- * (a raw root) is returned as is -- generators bind no headers there.
+ * number member gets the header parsed, and a JSON member gets it parsed
+ * and its keys mapped to their TS names; text that is not a number or not
+ * JSON is kept as sent, so strict validation reports it. A body that is not
+ * an object (a raw root) is returned as is -- generators bind no headers
+ * there.
  */
 export const withResponseHeaders = (
   members: ReadonlyArray<ResponseHeaderMember>,
@@ -113,11 +120,36 @@ export const withResponseHeaders = (
     const raw = headers[m.wire];
     if (raw === undefined) continue;
     result ??= { ...(body as Record<string, unknown>) };
+    if (m.json !== undefined) {
+      result[m.key] = jsonHeaderValue(m.json, raw);
+      continue;
+    }
     const parsed = m.number && raw.trim() !== "" ? Number(raw) : Number.NaN;
     result[m.key] = Number.isNaN(parsed) ? raw : parsed;
   }
   return result ?? body;
 };
+
+const jsonHeaderValue = (type: AST.AST, raw: string): unknown => {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return raw;
+  }
+  return mapKeys(type, parsed, "decode");
+};
+
+/**
+ * `value` as JSON text a header can carry: every character outside
+ * printable ASCII (DEL and above) escaped as `\uXXXX`, a character beyond
+ * U+FFFF as its two surrogate escapes. Throws what `JSON.stringify` throws.
+ */
+const jsonHeaderTextOrThrow = (value: unknown): string =>
+  JSON.stringify(value).replace(
+    /[\u007f-\uffff]/g,
+    (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`,
+  );
 //#endregion
 
 //#region Recursive wire-name mapping
@@ -249,7 +281,8 @@ export const mapsVerbatim = (root: AST.AST, direction: "encode" | "decode"): boo
       for (const p of (node as any).propertySignatures as readonly AST.PropertySignature[]) {
         if (
           nameOf(p, bodySymbol) !== String(p.name) ||
-          (direction === "encode" && hasPropAnn(p, stringEncodedSymbol))
+          (direction === "encode" && hasPropAnn(p, stringEncodedSymbol)) ||
+          (direction === "decode" && hasDecodingDefault(p.type))
         ) {
           result = false;
           break walk;
@@ -471,7 +504,12 @@ const walkKeys = (
       const from = direction === "encode" ? tsName : wire;
       const to = direction === "encode" ? wire : tsName;
       const v = (value as Record<string, unknown>)[from];
-      if (v === undefined) continue;
+      if (v === undefined) {
+        if (direction === "decode" && hasDecodingDefault(type)) {
+          out[to] = decodingDefaultOf(type.decodingDefault);
+        }
+        continue;
+      }
       // A `StringEncoded()` member nested in a body struct (e.g. Azure's
       // `hardwareProfile.dynamicMemoryEnabled`) stringifies here -- the
       // top-level pass in `buildRequest` only sees the outermost member.
@@ -573,6 +611,12 @@ export interface BuildRequestOptions {
    * members keep their own spelling.
    */
   readonly queryStyle?: "dotted" | "brackets";
+  /**
+   * The `Accept` header to send when nothing else sets one: neither a
+   * modeled `Accept` member, `headers`, nor the operation's `Http({ accept })`.
+   * The REST protocol passes the media type of the operation's response.
+   */
+  readonly accept?: string;
 }
 
 /**
@@ -636,6 +680,8 @@ interface MemberPlan {
   /** The schema marks the member optional (`S.optional`). */
   readonly optional: boolean;
   readonly stringEncoded: boolean;
+  /** A header member sent as JSON text (`T.Header(name, { json: true })`). */
+  readonly json: boolean;
   /** A list query member sent as one comma-separated parameter. */
   readonly commaDelimited: boolean;
   /** An object query member sent in bracket notation (`k[a]=1`). */
@@ -709,6 +755,7 @@ const planFor = (inputAst: AST.AST): RequestPlan | SdkError => {
       greedy,
       optional: prop.type.context?.isOptional === true,
       stringEncoded: hasPropAnn(prop, stringEncodedSymbol),
+      json: hasPropAnn(prop, headerJsonSymbol),
       commaDelimited: hasPropAnn(prop, commaDelimitedSymbol),
       deepObject: hasPropAnn(prop, deepObjectSymbol),
       queryParams: hasPropAnn(prop, queryParamsSymbol),
@@ -980,6 +1027,7 @@ const requestOrThrow = (
     unknownKeyToWire,
     emptyJsonBody,
     queryStyle,
+    accept: defaultAccept,
   }: BuildRequestOptions,
   plan: RequestPlan,
   inputObj: Record<string, unknown>,
@@ -1025,7 +1073,9 @@ const requestOrThrow = (
         break;
       }
       case "header": {
-        const hVal = String(value);
+        const hVal = m.json
+          ? jsonHeaderTextOrThrow(m.verbatim ? value : mapKeys(m.type, value, "encode", rootDict))
+          : String(value);
         headers[m.name] = mapMemberHeader ? mapMemberHeader(m.name, hVal) : hVal;
         if (m.name === "content-type") memberContentType = headers[m.name];
         break;
@@ -1105,6 +1155,11 @@ const requestOrThrow = (
       : value;
     bodyKeys++;
     hasBodyMembers = true;
+  }
+
+  const accept = http.accept ?? defaultAccept;
+  if (accept !== undefined && !Object.keys(headers).some((k) => k.toLowerCase() === "accept")) {
+    headers.accept = accept;
   }
 
   const qs = query === undefined ? "" : query.toString();

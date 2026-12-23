@@ -757,6 +757,7 @@ export type PaymentProcessor =
   | "nmi_direct"
   | "mvb"
   | "fifththird"
+  | "worldpaycanada"
   | "natwest"
   | "crb"
   | "highnote"
@@ -807,7 +808,6 @@ export interface NatWestNamedMid {
   entityId: string;
   mcc?: string | null | undefined;
   name: string;
-  label?: string | undefined;
   enabled: boolean;
   currencies?: NatWestNamedMidCurrenciesList | undefined;
 }
@@ -2559,6 +2559,7 @@ export interface ICustomerString {
   fraudOverrideWhitelist?: boolean | undefined;
   excludeBlockCardReuseAcrossCustomers?: boolean | undefined;
   verisoul?: ICustomerVerisoulString | undefined;
+  updatedAt?: string | undefined;
 }
 export type IRefundCustomer = string | ICustomerString;
 export type IRefundMerchant = string | IMerchantString;
@@ -3406,6 +3407,7 @@ export type RoutingTarget =
   | "nmi_direct"
   | "mvb"
   | "fifththird"
+  | "worldpaycanada"
   | "natwest"
   | "crb"
   | "highnote"
@@ -3514,6 +3516,10 @@ export interface IPaymentStringCardInfo {
   smartBinReordered?: SmartBinArm | undefined;
   normalizedIssuer?: string | null | undefined;
   storedTransactionType?: StoredCardTransactionType | undefined;
+  /** The decline came from Coinflow before the charge reached the card network. */
+  declinedBeforeNetwork?: boolean | undefined;
+  /** Mastercard merchant advice code returned with a decline. */
+  merchantAdviceCode?: string | undefined;
   /** Mastercard Transaction Link ID. */
   tlid?: string | undefined;
   /** Merchant that supplied an external `networkTransactionId`. */
@@ -4559,6 +4565,7 @@ export interface ICustomerMongooseTypesObjectId {
   fraudOverrideWhitelist?: boolean | undefined;
   excludeBlockCardReuseAcrossCustomers?: boolean | undefined;
   verisoul?: ICustomerVerisoulMongooseTypesObjectId | undefined;
+  updatedAt?: string | undefined;
 }
 export type IPaymentMongooseTypesObjectIdCustomer = string | ICustomerMongooseTypesObjectId;
 export type IPaymentMongooseTypesObjectIdMerchant = string | IMerchantMongooseTypesObjectId;
@@ -4577,6 +4584,10 @@ export interface IPaymentMongooseTypesObjectIdCardInfo {
   smartBinReordered?: SmartBinArm | undefined;
   normalizedIssuer?: string | null | undefined;
   storedTransactionType?: StoredCardTransactionType | undefined;
+  /** The decline came from Coinflow before the charge reached the card network. */
+  declinedBeforeNetwork?: boolean | undefined;
+  /** Mastercard merchant advice code returned with a decline. */
+  merchantAdviceCode?: string | undefined;
   /** Mastercard Transaction Link ID. */
   tlid?: string | undefined;
   /** Merchant that supplied an external `networkTransactionId`. */

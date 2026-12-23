@@ -828,6 +828,7 @@ export type PaymentProcessor =
   | "nmi_direct"
   | "mvb"
   | "fifththird"
+  | "worldpaycanada"
   | "natwest"
   | "crb"
   | "highnote"
@@ -878,7 +879,6 @@ export interface NatWestNamedMid {
   entityId: string;
   mcc?: string | null | undefined;
   name: string;
-  label?: string | undefined;
   enabled: boolean;
   currencies?: NatWestNamedMidCurrenciesList | undefined;
 }
@@ -2603,6 +2603,7 @@ export interface PickICustomerWithAccountsExcludeKeyofICustomerWithAccountsFraud
   _id: string;
   blockchain?: Blockchain | undefined;
   merchant: PickICustomerWithAccountsExcludeKeyofICustomerWithAccountsFraudControlFieldsMerchant;
+  updatedAt?: string | undefined;
   customerId: string;
   cards: PickICustomerWithAccountsExcludeKeyofICustomerWithAccountsFraudControlFieldsCardsList;
   bankAccounts: PickICustomerWithAccountsExcludeKeyofICustomerWithAccountsFraudControlFieldsBankAccountsList;
@@ -3563,6 +3564,7 @@ function __c13(j: number): any {
           _id: S.String,
           blockchain: S.optional(S.String),
           merchant: S.Unknown,
+          updatedAt: S.optional(S.String),
           customerId: S.String,
           cards: __S(211, __c13, 3),
           bankAccounts: __S(213, __c13, 5),
