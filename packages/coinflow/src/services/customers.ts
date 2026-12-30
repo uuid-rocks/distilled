@@ -828,6 +828,7 @@ export type PaymentProcessor =
   | "nmi_direct"
   | "mvb"
   | "fifththird"
+  | "worldpaycanada"
   | "natwest"
   | "crb"
   | "highnote"
@@ -878,7 +879,6 @@ export interface NatWestNamedMid {
   entityId: string;
   mcc?: string | null | undefined;
   name: string;
-  label?: string | undefined;
   enabled: boolean;
   currencies?: NatWestNamedMidCurrenciesList | undefined;
 }
@@ -2012,6 +2012,19 @@ export interface PartialRecordCurrencyNumber {
 }
 export type CardPayoutProvider = "aptpay" | "checkbook" | "shift4" | "citcon" | "crb" | "MOCK";
 export type IMerchantStringP2cPayoutProvidersList = Array<CardPayoutProvider>;
+export type PartialRecordCardPayoutProviderCardTypeArrayAptpayList = Array<CardType>;
+export type PartialRecordCardPayoutProviderCardTypeArrayCheckbookList = Array<CardType>;
+export type PartialRecordCardPayoutProviderCardTypeArrayCitconList = Array<CardType>;
+export type PartialRecordCardPayoutProviderCardTypeArrayCrbList = Array<CardType>;
+export type PartialRecordCardPayoutProviderCardTypeArrayMOCKList = Array<CardType>;
+/** Make all properties in T optional */
+export interface PartialRecordCardPayoutProviderCardTypeArray {
+  aptpay?: PartialRecordCardPayoutProviderCardTypeArrayAptpayList | undefined;
+  checkbook?: PartialRecordCardPayoutProviderCardTypeArrayCheckbookList | undefined;
+  citcon?: PartialRecordCardPayoutProviderCardTypeArrayCitconList | undefined;
+  crb?: PartialRecordCardPayoutProviderCardTypeArrayCrbList | undefined;
+  MOCK?: PartialRecordCardPayoutProviderCardTypeArrayMOCKList | undefined;
+}
 export type ApplePayPayoutProvider = "aptpay" | "MOCK";
 export type VenmoPayoutProvider = "checkbook" | "citcon" | "mock" | "paypal";
 export type IMerchantStringVenmoPayoutProvidersList = Array<VenmoPayoutProvider>;
@@ -2390,6 +2403,7 @@ export interface IMerchantString {
   payoutFxMarkupBps?: PartialRecordCurrencyNumber | undefined;
   eftPayoutProvider?: EftPayoutProvider | undefined;
   p2cPayoutProviders?: IMerchantStringP2cPayoutProvidersList | undefined;
+  p2cPayoutCardNetworks?: PartialRecordCardPayoutProviderCardTypeArray | undefined;
   p2cPayoutProvider?: CardPayoutProvider | undefined;
   globalP2cPayoutProvider?: CardPayoutProvider | undefined;
   appleP2cPayoutProvider?: ApplePayPayoutProvider | undefined;
@@ -2603,6 +2617,7 @@ export interface PickICustomerWithAccountsExcludeKeyofICustomerWithAccountsFraud
   _id: string;
   blockchain?: Blockchain | undefined;
   merchant: PickICustomerWithAccountsExcludeKeyofICustomerWithAccountsFraudControlFieldsMerchant;
+  updatedAt?: string | undefined;
   customerId: string;
   cards: PickICustomerWithAccountsExcludeKeyofICustomerWithAccountsFraudControlFieldsCardsList;
   bankAccounts: PickICustomerWithAccountsExcludeKeyofICustomerWithAccountsFraudControlFieldsBankAccountsList;
@@ -3563,6 +3578,7 @@ function __c13(j: number): any {
           _id: S.String,
           blockchain: S.optional(S.String),
           merchant: S.Unknown,
+          updatedAt: S.optional(S.String),
           customerId: S.String,
           cards: __S(211, __c13, 3),
           bankAccounts: __S(213, __c13, 5),

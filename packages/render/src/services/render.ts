@@ -132,7 +132,7 @@ export class NotFound
         /*@__PURE__*/ S.Union([/*@__PURE__*/ S.suspend(() => __S(0, __c0, 0)), S.String]),
       ),
       headers: /*@__PURE__*/ S.optional(/*@__PURE__*/ S.Record(S.String, S.String)),
-    }).pipe(C.withBadRequestError),
+    }).pipe(C.withNotFoundError),
     [{ status: 404 }],
   )
 {
@@ -501,7 +501,7 @@ export interface CreateBuildSourceResponseServiceLinksItem {
   id: string;
   name: string;
 }
-/** Services currently linked to this build source. */
+/** Services currently linked to this build source, leaving out PR previews. */
 export type CreateBuildSourceResponseServiceLinksList =
   Array<CreateBuildSourceResponseServiceLinksItem>;
 export interface CreateBuildSourceResponse {
@@ -517,7 +517,7 @@ export interface CreateBuildSourceResponse {
   image?: CreateBuildSourceRequestImage | undefined;
   createdAt: string;
   updatedAt: string;
-  /** Services currently linked to this build source. */
+  /** Services currently linked to this build source, leaving out PR previews. */
   serviceLinks: CreateBuildSourceResponseServiceLinksList;
 }
 export interface CreateCustomDomainRequest {
@@ -2341,7 +2341,7 @@ export interface GetBuildSourceRequest {
   buildSourceId: string;
 }
 export type SchemaServiceLinksItem = CreateBuildSourceResponseServiceLinksItem;
-/** Services currently linked to this build source. */
+/** Services currently linked to this build source, leaving out PR previews. */
 export type SchemaServiceLinksList = Array<CreateBuildSourceResponseServiceLinksItem>;
 export interface Schema13 {
   id: string;
@@ -2356,7 +2356,7 @@ export interface Schema13 {
   image?: CreateBuildSourceRequestImage | undefined;
   createdAt: string;
   updatedAt: string;
-  /** Services currently linked to this build source. */
+  /** Services currently linked to this build source, leaving out PR previews. */
   serviceLinks: SchemaServiceLinksList;
 }
 export interface GetBuildSourceBuildRequest {
@@ -7657,7 +7657,7 @@ export type CreateSandboxGroupCredentialError =
   | NotFound
   | Conflict
   | RenderOpError;
-/** Create sandbox group credential Configure a credential for injection into matching outbound HTTPS requests from sandboxes in this group. Requires an admin. You assign the credential ID. Each group supports up to 25 credentials. Current credential settings and secret values have a combined serialized size limit of 200 KiB (204800 bytes). Render retains the current configuration and three distinct prior configurations per credential, with a total storage limit of 1 MiB including version metadata. The response confirms the configuration was saved. It does not confirm that credential injection is active for a particular sandbox. */
+/** Create sandbox group credential Configure a credential for injection into matching outbound HTTPS requests from sandboxes in this group. You assign the credential ID. Each group supports up to 25 credentials. Current credential settings and secret values have a combined serialized size limit of 200 KiB (204800 bytes). Render retains the current configuration and three distinct prior configurations per credential, with a total storage limit of 1 MiB including version metadata. The response confirms the configuration was saved. It does not confirm that credential injection is active for a particular sandbox. */
 export const createSandboxGroupCredential: API.OperationMethod<
   CreateSandboxGroupCredentialRequest,
   CreateSandboxGroupCredentialResponse,

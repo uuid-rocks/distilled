@@ -92,7 +92,7 @@ export class NotFound
         /*@__PURE__*/ S.Union([/*@__PURE__*/ S.suspend(() => __S(1, __c0, 1)), S.String]),
       ),
       headers: /*@__PURE__*/ S.optional(/*@__PURE__*/ S.Record(S.String, S.String)),
-    }).pipe(C.withBadRequestError),
+    }).pipe(C.withNotFoundError),
     [{ status: 404 }],
   )
 {
@@ -145,11 +145,11 @@ export interface CreateMessageRequest {
   attachments?: CreateMessageRequestAttachmentsList | undefined;
   /** Generate previews for URLs in content. Mutually exclusive with link_previews. */
   auto_detect_links?: boolean | undefined;
-  /** Public channel ID, or an experience ID for experience chat. */
+  /** Public channel ID, or an experience ID for experience chat. A livestream ID, prefixed `lfeed_`, sends the message to the chat of that livestream. */
   channel_id: string;
   /** Markdown content. May be empty when the message contains media or a poll. */
   content: string;
-  /** Also send this message as an email from this email address. Pass the address, like `support@example.com`, or its ID, prefixed `emaddr_`. */
+  /** Send this message as an email from this email address. The customer does not see it in the chat. Pass the address, like `support@example.com`, or its ID, prefixed `emaddr_`. */
   email_address?: string | undefined;
   /** Up to 10 GIFs to attach. URLs must use HTTPS on static.klipy.com, static1.klipy.com, or static2.klipy.com. Omit to preserve on edit; an empty list clears them. */
   gifs?: CreateMessageRequestGifsList | undefined;
@@ -385,7 +385,7 @@ export type ChatMessageReactionCountsList = Array<MessageReactionCount>;
 export interface ChatMessage {
   attachments: ChatMessageAttachmentsList;
   author: UserSummary | null;
-  /** `true` if the author is a team member of the account that owns this community channel. `false` for partners, private and support channels, and deleted messages. */
+  /** `true` if the author is a team member of the account that owns this community channel. `false` for partners and deleted messages, and in private, support, and livestream channels. */
   author_is_team_member: boolean;
   author_user_id: string | null;
   /** The automation that sent this message. `null` for a message no automation sent, a deleted message, or a caller without `automation:read` on the automation's account. */
@@ -422,7 +422,7 @@ export interface ChatMessage {
   replying_to_user_id: string | null;
   /** Last message change as an ISO 8601 timestamp. */
   updated_at: string;
-  /** Experience view count. `null` for DM-backed channels. */
+  /** Experience view count. `null` for private, support, and livestream channels. */
   view_count: number | null;
 }
 export interface DeleteMessageRequest {
@@ -474,7 +474,7 @@ export interface ListMessageReactionsResponse {
 export type ListMessagesRequestOrder = "created_at" | "updated_at";
 export type ListMessagesRequestDirection = "asc" | "desc";
 export interface ListMessagesRequest {
-  /** Filter by public channel ID. An experience ID is also accepted for experience chat. */
+  /** Filter by public channel ID. An experience ID is also accepted for experience chat. A livestream ID, prefixed `lfeed_`, returns the chat messages of that livestream. */
   channel_id: string;
   /** Return replies to this message. */
   replying_to_message_id?: string | undefined;
@@ -643,7 +643,7 @@ export interface V1ErrorResponse {
   error: V1ErrorResponseError;
 }
 export type CreateMessageError = BadRequest | Forbidden | Conflict | WhopOpError;
-/** Send Message Sends a Markdown message as the authenticated user or app agent. Channel access, posting restrictions, moderation, and delivery follow the existing chat services. Use Idempotency-Key to safely retry a send. The response and realtime message use the same message ID. Custom author presentation and embeds are read-only. With email_address, the message's text is also emailed to the customer of a support chat with that address's account, if they're a member with an email address. The email answers the email behind replying_to_message_id, or else continues the chat's latest email. The message is posted even when it isn't emailed. Files, GIFs and polls stay in the chat and are left out of the email, and a message with no text isn't emailed. Sending needs member:email:read, and the address's owner or, for a shared address, email:read and email:send. */
+/** Send Message Sends a Markdown message as the authenticated user or app agent. Channel access, posting restrictions, moderation, and delivery follow the existing chat services. Use Idempotency-Key to safely retry a send. The response and realtime message use the same message ID. Custom author presentation and embeds are read-only. With email_address, the message's text is emailed to the customer of a support chat with that address's account. The customer must be a member with an email address. The customer does not see an emailed message in the chat. The email answers the email behind replying_to_message_id, or else continues the chat's latest email. The message is posted even when it isn't emailed. Files, GIFs and polls stay in the chat and are left out of the email, and a message with no text isn't emailed. Sending needs member:email:read, and the address's owner or, for a shared address, email:read and email:send. */
 export const createMessage: API.OperationMethod<
   CreateMessageRequest,
   ChatMessage,

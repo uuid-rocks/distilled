@@ -29,7 +29,11 @@
  */
 
 import { operationConst, suspendConst, suspendRef, PURE } from "@distilled.cloud/dev/codegen/emit";
-import { errorCategories, type SdkSpec } from "@distilled.cloud/dev/codegen/generator";
+import {
+  ERROR_CATEGORIES_TRAIT,
+  errorCategories,
+  type SdkSpec,
+} from "@distilled.cloud/dev/codegen/generator";
 import { cyclicShapeIds } from "@distilled.cloud/dev/codegen/graph";
 import { q } from "@distilled.cloud/dev/codegen/naming";
 import {
@@ -1136,6 +1140,10 @@ export const awsSpec = (model: SmithyModel): SdkSpec => {
 
   // Import refs aliased only where a generated schema name conflicts.
   const credsRef = allSchemaNames.has("Credentials") ? "Creds" : "Credentials";
+  const credentialsImport =
+    credsRef === "Creds"
+      ? 'import type { Credentials as Creds } from "../credentials.ts";'
+      : 'import type { Credentials } from "../credentials.ts";';
   const commonErrorsRef = allSchemaNames.has("CommonErrors") ? "CommonErr" : "CommonErrors";
   const serviceErrorsRef = allSchemaNames.has("AwsServiceErrors")
     ? "AwsSvcErrors"
@@ -2240,13 +2248,20 @@ export const awsSpec = (model: SmithyModel): SdkSpec => {
         // (`smithy.api#httpError`, `smithy.api#retryable` and
         // `distilled.errors#categories`), the same one every other SDK uses.
         // AWS's own retry codes and the name heuristics run last.
+        // A declared quota is not a rate limit: waiting doesn't clear it, so a
+        // `*LimitExceeded` name must not make it retryable.
+        const declaredQuota = (
+          shapeTraits?.[ERROR_CATEGORIES_TRAIT] as readonly string[] | undefined
+        )?.includes("QuotaError");
         categories.push(
           ...errorCategories(shapeTraits, [
             ...awsRetryCategories(
               errorTraits?.awsQueryError?.code ?? name,
               errorTraits?.httpError ?? errorTraits?.awsQueryError?.httpResponseCode,
             ),
-            ...inferCategoriesFromName(name),
+            ...inferCategoriesFromName(name).filter(
+              (category) => !(declaredQuota && category === "ThrottlingError"),
+            ),
           ]).map((cat) => `C.with${cat}`),
         );
 
@@ -2388,7 +2403,10 @@ export const awsSpec = (model: SmithyModel): SdkSpec => {
       // imports in emitted .d.ts files (type portability for consumers).
       // `Region` is NOT listed: it's an override resolved with
       // `Effect.serviceOption`, falling back to AWS_REGION (see region.ts).
-      const depsType = `${credsRef} | HttpClient.HttpClient`;
+      const depsType =
+        (opShape.traits?.["smithy.api#auth"] as unknown[] | undefined)?.length === 0
+          ? "HttpClient.HttpClient"
+          : `${credsRef} | HttpClient.HttpClient`;
       // Every call takes an optional `region` (see region.ts), unless the
       // input already models a member with that name.
       const callInput =
@@ -2428,10 +2446,6 @@ export const awsSpec = (model: SmithyModel): SdkSpec => {
 
     header: () => {
       // Type-only imports with aliases only where schema names conflict.
-      const credentialsImport =
-        credsRef === "Creds"
-          ? 'import type { Credentials as Creds } from "../credentials.ts";'
-          : 'import type { Credentials } from "../credentials.ts";';
       const commonErrorsImport =
         commonErrorsRef === "CommonErr"
           ? 'import type { CommonErrors as CommonErr } from "../errors.ts";'
@@ -2450,7 +2464,7 @@ export const awsSpec = (model: SmithyModel): SdkSpec => {
         'import { Retry } from "../retry.ts";',
         'import * as T from "../traits.ts";',
         "__CATEGORY_IMPORT__",
-        credentialsImport,
+        "__CREDENTIALS_IMPORT__",
         regionInputRef === "CallRegion"
           ? 'import type { RegionInput as CallRegion } from "../region.ts";'
           : 'import type { RegionInput } from "../region.ts";',
@@ -2543,6 +2557,11 @@ export const awsSpec = (model: SmithyModel): SdkSpec => {
         "__CATEGORY_IMPORT__",
         'import * as C from "../category.ts";',
         /\bC\.with/,
+      );
+      replacePlaceholder(
+        "__CREDENTIALS_IMPORT__",
+        credentialsImport,
+        new RegExp(`\\b${credsRef} \\| HttpClient\\.HttpClient`),
       );
       // The service's error list is a value only operations read.
       replacePlaceholder("__SERVICE_ERRORS_IMPORT__", serviceErrorsImport, /\bserviceErrors: /);

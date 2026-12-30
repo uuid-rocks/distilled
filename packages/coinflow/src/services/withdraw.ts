@@ -915,6 +915,7 @@ export type PaymentProcessor =
   | "nmi_direct"
   | "mvb"
   | "fifththird"
+  | "worldpaycanada"
   | "natwest"
   | "crb"
   | "highnote"
@@ -965,7 +966,6 @@ export interface NatWestNamedMid {
   entityId: string;
   mcc?: string | null | undefined;
   name: string;
-  label?: string | undefined;
   enabled: boolean;
   currencies?: NatWestNamedMidCurrenciesList | undefined;
 }
@@ -2099,6 +2099,19 @@ export interface PartialRecordCurrencyNumber {
 }
 export type CardPayoutProvider = "aptpay" | "checkbook" | "shift4" | "citcon" | "crb" | "MOCK";
 export type IMerchantStringP2cPayoutProvidersList = Array<CardPayoutProvider>;
+export type PartialRecordCardPayoutProviderCardTypeArrayAptpayList = Array<CardType>;
+export type PartialRecordCardPayoutProviderCardTypeArrayCheckbookList = Array<CardType>;
+export type PartialRecordCardPayoutProviderCardTypeArrayCitconList = Array<CardType>;
+export type PartialRecordCardPayoutProviderCardTypeArrayCrbList = Array<CardType>;
+export type PartialRecordCardPayoutProviderCardTypeArrayMOCKList = Array<CardType>;
+/** Make all properties in T optional */
+export interface PartialRecordCardPayoutProviderCardTypeArray {
+  aptpay?: PartialRecordCardPayoutProviderCardTypeArrayAptpayList | undefined;
+  checkbook?: PartialRecordCardPayoutProviderCardTypeArrayCheckbookList | undefined;
+  citcon?: PartialRecordCardPayoutProviderCardTypeArrayCitconList | undefined;
+  crb?: PartialRecordCardPayoutProviderCardTypeArrayCrbList | undefined;
+  MOCK?: PartialRecordCardPayoutProviderCardTypeArrayMOCKList | undefined;
+}
 export type ApplePayPayoutProvider = "aptpay" | "MOCK";
 export type VenmoPayoutProvider = "checkbook" | "citcon" | "mock" | "paypal";
 export type IMerchantStringVenmoPayoutProvidersList = Array<VenmoPayoutProvider>;
@@ -2477,6 +2490,7 @@ export interface IMerchantString {
   payoutFxMarkupBps?: PartialRecordCurrencyNumber | undefined;
   eftPayoutProvider?: EftPayoutProvider | undefined;
   p2cPayoutProviders?: IMerchantStringP2cPayoutProvidersList | undefined;
+  p2cPayoutCardNetworks?: PartialRecordCardPayoutProviderCardTypeArray | undefined;
   p2cPayoutProvider?: CardPayoutProvider | undefined;
   globalP2cPayoutProvider?: CardPayoutProvider | undefined;
   appleP2cPayoutProvider?: ApplePayPayoutProvider | undefined;
@@ -2700,23 +2714,23 @@ export interface PickIEftAccountExcludeKeyofIEftAccountVendorData {
 }
 export type IWithdrawerWithAccountsEftsList =
   Array<PickIEftAccountExcludeKeyofIEftAccountVendorData>;
-export type PickILocalBankAccountExcludeKeyofILocalBankAccountAccountHashOrVendorDataKind =
+export type PickILocalBankAccountExcludeKeyofILocalBankAccountAccountHashOrVendorDataOrBorderlessPayeesKind =
   "localBank";
 /** From T, pick a set of properties whose keys are in the union K */
-export interface PickILocalBankAccountExcludeKeyofILocalBankAccountAccountHashOrVendorData {
+export interface PickILocalBankAccountExcludeKeyofILocalBankAccountAccountHashOrVendorDataOrBorderlessPayees {
   country: Country;
   isDeleted?: boolean | undefined;
   token: Redacted.Redacted<string>;
   currency: Currency;
   createdAt?: string | undefined;
   mask: string;
-  kind: PickILocalBankAccountExcludeKeyofILocalBankAccountAccountHashOrVendorDataKind;
+  kind: PickILocalBankAccountExcludeKeyofILocalBankAccountAccountHashOrVendorDataOrBorderlessPayeesKind;
   accountHolderName: string;
   bankName: string;
   fields: unknown;
 }
 export type IWithdrawerWithAccountsLocalBankAccountsList =
-  Array<PickILocalBankAccountExcludeKeyofILocalBankAccountAccountHashOrVendorData>;
+  Array<PickILocalBankAccountExcludeKeyofILocalBankAccountAccountHashOrVendorDataOrBorderlessPayees>;
 export type PickIVenmoExcludeKeyofIVenmoVendorDataType = "venmo";
 /** From T, pick a set of properties whose keys are in the union K */
 export interface PickIVenmoExcludeKeyofIVenmoVendorData {
@@ -2804,6 +2818,7 @@ export interface IWithdrawerWithAccounts {
   /** When true, the merchant's `duplicateWithdrawerPolicy` never blocks this withdrawer for sharing a verified identity with another withdrawer. It still counts as a match when checking other withdrawers. */
   duplicateIdentityExempt?: boolean | undefined;
   createdAt?: string | undefined;
+  updatedAt?: string | undefined;
   bankAccounts: IWithdrawerWithAccountsBankAccountsList;
   cards: IWithdrawerWithAccountsCardsList;
   ibans: IWithdrawerWithAccountsIbansList;
@@ -2986,6 +3001,7 @@ export interface IBackwardBusiness {
   /** When true, the merchant's `duplicateWithdrawerPolicy` never blocks this withdrawer for sharing a verified identity with another withdrawer. It still counts as a match when checking other withdrawers. */
   duplicateIdentityExempt?: boolean | undefined;
   createdAt?: string | undefined;
+  updatedAt?: string | undefined;
   business: boolean;
   ubos: IBackwardBusinessUbosList;
 }
@@ -3058,6 +3074,7 @@ export interface IBackwardUser {
   /** When true, the merchant's `duplicateWithdrawerPolicy` never blocks this withdrawer for sharing a verified identity with another withdrawer. It still counts as a match when checking other withdrawers. */
   duplicateIdentityExempt?: boolean | undefined;
   createdAt?: string | undefined;
+  updatedAt?: string | undefined;
   user: boolean;
   dwolla?: DwollaWithdrawerInfo | undefined;
   watchlistExempt: WatchlistStatus;
@@ -3554,6 +3571,18 @@ export interface WithdrawalResponseMerchant {
   merchantId: string;
   _id: string;
 }
+/** Why a withdraw failed. A stable merchant contract: never carries provider text. */
+export type WithdrawFailureCode =
+  | "speed_not_supported"
+  | "invalid_account"
+  | "account_closed"
+  | "account_frozen"
+  | "account_restricted"
+  | "rejected_by_receiver"
+  | "timed_out"
+  | "processing_error"
+  | "duplicate"
+  | "unknown";
 export interface WithdrawalResponseUserLocation {
   resolvedState?: string | undefined;
   resolvedCountry?: string | undefined;
@@ -3593,6 +3622,7 @@ export interface WithdrawalResponse {
   returnCurrency?: string | undefined;
   userId?: string | undefined;
   detailMessage?: string | undefined;
+  failureCode?: WithdrawFailureCode | undefined;
   pin?: string | undefined;
   isFirstParty?: boolean | undefined;
   payoutInitiated?: boolean | undefined;
@@ -3707,6 +3737,7 @@ export interface IWithdrawer {
   /** When true, the merchant's `duplicateWithdrawerPolicy` never blocks this withdrawer for sharing a verified identity with another withdrawer. It still counts as a match when checking other withdrawers. */
   duplicateIdentityExempt?: boolean | undefined;
   createdAt?: string | undefined;
+  updatedAt?: string | undefined;
 }
 export interface WithdrawerVerificationRequiredResponse {
   verification: Verification;
@@ -3964,7 +3995,7 @@ export type CreateLocalBankAccountError = CoinflowOpError;
 /** Create Local Bank Account Adds a domestic bank account in the withdrawer's country for local bank transfer payouts (`speed: local_bank`). Australia (BSB + account number) is supported for individuals. Returns the saved account without the full account number. Invalid input returns 400 with `code: local_bank_field_invalid` and the offending `field` (`bsb`, `accountNumber`, `accountHolderName`, `address` or `country`). */
 export const createLocalBankAccount: API.OperationMethod<
   CreateLocalBankAccountRequest,
-  PickILocalBankAccountExcludeKeyofILocalBankAccountAccountHashOrVendorData,
+  PickILocalBankAccountExcludeKeyofILocalBankAccountAccountHashOrVendorDataOrBorderlessPayees,
   CreateLocalBankAccountError,
   CoinflowOpContext
 > = /*@__PURE__*/ API.make(() => ({
@@ -3973,7 +4004,7 @@ export const createLocalBankAccount: API.OperationMethod<
     64,
     __c2,
     0,
-  ) as any as S.Schema<PickILocalBankAccountExcludeKeyofILocalBankAccountAccountHashOrVendorData>,
+  ) as any as S.Schema<PickILocalBankAccountExcludeKeyofILocalBankAccountAccountHashOrVendorDataOrBorderlessPayees>,
   errors: [],
   serviceErrors: CoinflowServiceErrors,
   protocol: CoinflowProtocol,
@@ -4526,7 +4557,8 @@ function __c2(j: number): any {
           fields: S.Unknown,
         }),
       ).annotate({
-        identifier: "PickILocalBankAccountExcludeKeyofILocalBankAccountAccountHashOrVendorData",
+        identifier:
+          "PickILocalBankAccountExcludeKeyofILocalBankAccountAccountHashOrVendorDataOrBorderlessPayees",
       });
   }
 }
@@ -4711,6 +4743,7 @@ function __c4(j: number): any {
           blockCardReuseExempt: S.optional(S.Boolean),
           duplicateIdentityExempt: S.optional(S.Boolean),
           createdAt: S.optional(S.String),
+          updatedAt: S.optional(S.String),
           bankAccounts: __S(129, __c4, 1),
           cards: __S(131, __c4, 3),
           ibans: __S(133, __c4, 5),
@@ -4821,6 +4854,7 @@ function __c8(j: number): any {
           blockCardReuseExempt: S.optional(S.Boolean),
           duplicateIdentityExempt: S.optional(S.Boolean),
           createdAt: S.optional(S.String),
+          updatedAt: S.optional(S.String),
           business: S.Boolean,
           ubos: __S(257, __c8, 1),
         }),
@@ -4874,6 +4908,7 @@ function __c10(j: number): any {
           blockCardReuseExempt: S.optional(S.Boolean),
           duplicateIdentityExempt: S.optional(S.Boolean),
           createdAt: S.optional(S.String),
+          updatedAt: S.optional(S.String),
           user: S.Boolean,
           dwolla: S.optional(__S(320, __c10, 0)),
           watchlistExempt: S.String,
@@ -5527,6 +5562,7 @@ function __c40(j: number): any {
           returnCurrency: S.optional(S.String),
           userId: S.optional(S.String),
           detailMessage: S.optional(S.String),
+          failureCode: S.optional(S.String),
           pin: S.optional(S.String),
           isFirstParty: S.optional(S.Boolean),
           payoutInitiated: S.optional(S.Boolean),

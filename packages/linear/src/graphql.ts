@@ -557,6 +557,7 @@ export type UserFlagType =
   | "privateDocumentMentionToastDismissed"
   | "addToChatShortcutUsed"
   | "workbenchConnectDeviceDismissed"
+  | "activityDisplayOptionsToastSeen"
   | "all";
 
 /** Operations that can be applied to UserFlagType. */
@@ -805,7 +806,7 @@ export interface AgentSessionCreateOnComment {
   readonly externalUrls?: ReadonlyArray<AgentSessionExternalUrlInput> | null | undefined;
 }
 
-/** Starts your agent on an issue and creates a comment thread for the session. Supply the issue UUID or identifier, such as ENG-123. You can include labeled links to the agent's work outside Linear. */
+/** Starts your agent on an issue without creating a comment thread. Supply the issue UUID or identifier, such as ENG-123. You can include labeled links to the agent's work outside Linear. */
 export interface AgentSessionCreateOnIssue {
   readonly issueId: string;
   readonly externalLink?: string | null | undefined;
@@ -2151,7 +2152,7 @@ export interface InitiativeUpdateInput {
   readonly labelIds?: ReadonlyArray<string> | null | undefined;
 }
 
-/** Changes to an initiative update. Omitted fields remain unchanged. Only the author or a user with workspace entity management permission can edit it. */
+/** Changes to an initiative update. Omitted fields remain unchanged. Only the author, the initiative owner, or a user with workspace entity management permission can edit it. */
 export interface InitiativeUpdateUpdateInput {
   readonly body?: string | null | undefined;
   readonly health?: "onTrack" | "atRisk" | "offTrack" | null | undefined;
@@ -4086,7 +4087,7 @@ export interface ProjectUpdateInput {
   readonly labelIds?: ReadonlyArray<string> | null | undefined;
 }
 
-/** Changes to a published project update. Omitted fields keep their current values. Only the author or a user with permission to manage workspace entities can edit the update. */
+/** Changes to a published project update. Omitted fields keep their current values. Only the author, a project member, or a user with permission to manage workspace entities can edit the update. */
 export interface ProjectUpdateUpdateInput {
   readonly body?: string | null | undefined;
   readonly health?: "onTrack" | "atRisk" | "offTrack" | null | undefined;
@@ -6024,6 +6025,7 @@ export interface Comment {
   readonly resolvingComment: Comment | null;
   readonly resolvingCommentId: string | null;
   readonly resolvingUser: User | null;
+  readonly sourceActor: ActorBot | null;
   readonly syncedWith: ReadonlyArray<ExternalEntityInfo> | null;
   readonly updatedAt: string;
   readonly url: string;
@@ -7922,6 +7924,7 @@ export interface IssueHistory {
   readonly removedFromReleases: ReadonlyArray<Release> | null;
   readonly removedLabelIds: ReadonlyArray<string> | null;
   readonly removedLabels: ReadonlyArray<IssueLabel> | null;
+  readonly sourceActor: ActorBot | null;
   readonly toAssignee: User | null;
   readonly toAssigneeId: string | null;
   readonly toConvertedProject: Project | null;
@@ -15099,6 +15102,7 @@ const CommentFields: TypeMeta["fields"] = {
   resolvingComment: objectField("resolvingComment", Comment, undefined, "Comment"),
   resolvingCommentId: scalarField("resolvingCommentId", { type: "String" }),
   resolvingUser: objectField("resolvingUser", User, undefined, "User"),
+  sourceActor: objectField("sourceActor", ActorBot, undefined, "ActorBot"),
   syncedWith: listField("syncedWith", ExternalEntityInfo, undefined, "[ExternalEntityInfo!]"),
   updatedAt: scalarField("updatedAt", { type: "DateTime!", check: "string" }),
   url: scalarField("url", { type: "String!" }),
@@ -17357,6 +17361,7 @@ const IssueHistoryFields: TypeMeta["fields"] = {
   removedFromReleases: listField("removedFromReleases", Release, undefined, "[Release!]"),
   removedLabelIds: scalarField("removedLabelIds", { type: "[String!]" }),
   removedLabels: listField("removedLabels", IssueLabel, undefined, "[IssueLabel!]"),
+  sourceActor: objectField("sourceActor", ActorBot, undefined, "ActorBot"),
   toAssignee: objectField("toAssignee", User, undefined, "User"),
   toAssigneeId: scalarField("toAssigneeId", { type: "String" }),
   toConvertedProject: objectField("toConvertedProject", Project, undefined, "Project"),
@@ -28787,6 +28792,7 @@ export const Linear = {
       | "privateDocumentMentionToastDismissed"
       | "addToChatShortcutUsed"
       | "workbenchConnectDeviceDismissed"
+      | "activityDisplayOptionsToastSeen"
       | "all";
   }): Query<UserSettingsFlagPayload, LinearGlobalError> =>
     root(
@@ -28893,6 +28899,7 @@ export const Linear = {
           | "privateDocumentMentionToastDismissed"
           | "addToChatShortcutUsed"
           | "workbenchConnectDeviceDismissed"
+          | "activityDisplayOptionsToastSeen"
           | "all"
         >
       | null

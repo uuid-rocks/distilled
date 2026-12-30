@@ -25,6 +25,14 @@ export const OPEN_ENUM_TRAIT = "com.distilled.codegen#openEnum";
 export const DEFAULT_TRAIT = "smithy.api#default";
 
 /**
+ * Model metadata the proto converter sets for an SDK that reads proto3 JSON:
+ * a message leaves out a member with `@default` when it holds that default.
+ * The generator then emits the default on the member's schema, and the JSON
+ * decode fills it in.
+ */
+export const PROTO3_JSON_METADATA = "com.distilled.proto#proto3Json";
+
+/**
  * A server-streaming operation (gRPC server streaming, or a REST body
  * framed as NDJSON or SSE), whose output is `{ items }` with one message
  * per item; generated as `API.makeStreaming`, whose call returns the stream.
@@ -57,8 +65,9 @@ export const streamMediaTypeOf = (
  * An operation that streams only when its input asks, e.g. a REST route
  * that answers NDJSON for `stream: true` and JSON otherwise:
  * `{ "input": { "<member>": <value>, … }, "items": "<frame shape id>" }`.
- * The plain call keeps the operation's output; `.stream()` sets `input`
- * over the caller's and emits each frame as `items`. Generated as
+ * The plain call keeps the operation's output and its input type leaves out
+ * the `input` members; `.stream()` sets them over the caller's and emits
+ * each frame as `items`. Generated as
  * `API.makeStreamable` with `streamInput` and `items` in its config.
  */
 export const STREAM_WHEN_TRAIT = "com.distilled.openapi#streamWhen";

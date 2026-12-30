@@ -1,6 +1,6 @@
 {
   "name": "@distilled.cloud/expo",
-  "version": "1.0.0-rc.24",
+  "version": "1.0.0-rc.25",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -26,6 +26,12 @@
       "bun": "./src/eas.ts",
       "worker": "./src/eas.ts",
       "default": "./lib/eas.js"
+    },
+    "./push": {
+      "types": "./lib/push.d.ts",
+      "bun": "./src/push.ts",
+      "worker": "./src/push.ts",
+      "default": "./lib/push.js"
     },
     "./Credentials": {
       "types": "./lib/credentials.d.ts",
@@ -53,7 +59,7 @@
     "effect": "catalog:"
   },
   "distilled": {
-    "generatedAt": "2026-12-18",
-    "specUpdatedAt": "2026-12-17"
+    "generatedAt": "2026-12-29",
+    "specUpdatedAt": "2026-12-27"
   }
 }
